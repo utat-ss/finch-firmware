@@ -1,12 +1,14 @@
 / {
 	chosen {
-		zephyr,console = &usart3; /* Uart over micro usb port */
+		zephyr,console = &usart3;
 		finch,csp,usart = &usart2;
 	};
 };
 
-&usart3 {
-	fifo-enable;
+&usart1 {
+	status = "okay";
+	pinctrl-0 = <&usart1_tx_pa9 &usart1_rx_pa10>;
+	pinctrl-names = "default";
 };
 
 &usart2 {
@@ -14,6 +16,11 @@
 	pinctrl-0 = <&usart2_tx_pd5 /* CN9 6 */
 		     &usart2_rx_pd6 /* CN9 4 */>;
 	pinctrl-names = "default";
+	fifo-enable;
+};
+
+/* usart3 is accessible through the nucleo's microusb port */
+&usart3 {
 	fifo-enable;
 };
 
