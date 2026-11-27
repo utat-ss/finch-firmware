@@ -13,14 +13,16 @@
 };
 
 &i2c2 {
+	pinctrl-0 = <&i2c2_scl_pb10 /* CN10 32 Yellow */
+				 &i2c2_sda_pb11 /* CN10 34 Green */>;
 	clock-frequency = <I2C_BITRATE_STANDARD>;
 
 	ov7670: ov7670@21 {
 		compatible = "ovti,ov7670";
 		reg = <0x21>;
 
-		reset-gpios = <&gpiog 2 GPIO_ACTIVE_LOW>; /* CN8 14 */
-		pwdn-gpios = <&gpiog 3 GPIO_ACTIVE_LOW>; /* CN8 16 */
+		reset-gpios = <&gpiog 2 GPIO_ACTIVE_LOW>; /* CN8 14 Orange */
+		pwdn-gpios = <&gpiog 3 GPIO_ACTIVE_LOW>; /* CN8 16 Blue */
 		// supply-gpios = <&gpio...> -- use if we add a switch to cut power to camera
 
 		port {
@@ -31,9 +33,10 @@
 	};
 };
 
-&usart1 {
+&usart2 {
 	status = "okay";
-	pinctrl-0 = <&usart1_tx_pa9 &usart1_rx_pa10>;
+	pinctrl-0 = <&usart2_tx_pd5 /* CN9 6 */
+				 &usart2_rx_pd6 /* CN9 4 */>;
 	pinctrl-names = "default";
 };
 
@@ -42,17 +45,17 @@
 };
 
 &dcmi {
-	pinctrl-0 = <&dcmi_hsync_pa4 /*CN7 17*/
-		     &dcmi_pixclk_pa6 /*CN7 12*/
-		     &dcmi_vsync_pb7 /*CN10 16*/
-		     &dcmi_d0_pc6 /*CN7 1*/
-		     &dcmi_d1_pc7 /*CN7 11*/
-		     &dcmi_d2_pc8 /*CN8 2*/
-		     &dcmi_d3_pc9 /*CN8 4*/
-		     &dcmi_d4_pc11 /*CN8 8*/
-		     &dcmi_d5_pb6 /*CN10 14*/
-		     &dcmi_d6_pb8 /*CN7 2*/
-		     &dcmi_d7_pb9 /*CN7 4*/>;
+	pinctrl-0 = <&dcmi_hsync_pa4 /*CN7 17 Purple */
+		     &dcmi_pixclk_pa6 /*CN7 12 Grey */
+		     &dcmi_vsync_pb7 /*CN10 16 Brown */
+		     &dcmi_d0_pc6 /*CN7 1 Red */
+		     &dcmi_d1_pc7 /*CN7 11 Orange */
+		     &dcmi_d2_pc8 /*CN8 2 Yellow */
+		     &dcmi_d3_pc9 /*CN8 4 Green */
+		     &dcmi_d4_pc11 /*CN8 8 Blue */
+		     &dcmi_d5_pb6 /*CN10 14 Purple*/
+		     &dcmi_d6_pb8 /*CN7 2 Brown*/
+		     &dcmi_d7_pb9 /*CN7 4 White*/>;
 	pinctrl-names = "default";
 	status = "okay";
 
