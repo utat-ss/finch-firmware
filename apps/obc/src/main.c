@@ -18,6 +18,7 @@
 #include <zephyr/storage/flash_map.h>
 
 #include <finch/adcs_service/adcs_service.h>
+#include <finch/dfu_service/dfu_service.h>
 
 LOG_MODULE_REGISTER(obc);
 
@@ -129,6 +130,14 @@ int main(void)
 	}
 
 	LOG_INF("CSP READY");
+
+	csp_rc = dfu_service_init();
+	if (csp_rc != 0) {
+		LOG_ERR("Failed to initialize CSP DFU service (%d)", csp_rc);
+		return csp_rc;
+	}
+
+	LOG_INF("DFU CSP SERVICE READY");
 
 	csp_rc = adcs_service_init();
 	if (csp_rc != 0) {
