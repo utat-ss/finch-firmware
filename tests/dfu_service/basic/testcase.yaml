@@ -1,0 +1,4 @@
+tests:
+  dfu_service.basic:
+    platform_allow:
+      - native_sim/native/64
