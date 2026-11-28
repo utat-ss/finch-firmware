@@ -74,9 +74,16 @@
 		compatible = "fixed-partitions";
 		#address-cells = <1>;
 		#size-cells = <1>;
-		slot0_partition: partition@0 {
+
+		boot_partition: partition@0 {
+			label = "mcuboot";
+			reg = <0x00000000 DT_SIZE_K(32)>;
+			read-only;
+		};
+
+		slot0_partition: partition@8000 {
 			label = "image-0";
-			reg = <0x00000000 DT_SIZE_K(64)>;
+			reg = <0x00008000 DT_SIZE_K(96)>;
 		};
 	};
 };
@@ -133,9 +140,27 @@
 			#address-cells = <1>;
 			#size-cells = <1>;
 
+			/*
+			 * The SST26 has 8 KB and 32 KB blocks in its first and last
+			 * 64 KB, where the 64 KB block erase command used by the
+			 * spi-nor driver erases less than requested. Partitions that
+			 * are erased in bulk (slot1, scratch) must stay inside
+			 * 0x10000-0x7effff. littlefs only does 4 KB sector erases.
+			 */
 			lfs_partition: partition@0 {
 				label = "lfs";
-				reg = <0x00000000 DT_SIZE_M(8)>;
+				reg = <0x00000000 0x007c0000>;
+			};
+
+			/* same size as slot0_partition */
+			slot1_partition: partition@7c0000 {
+				label = "image-1";
+				reg = <0x007c0000 DT_SIZE_K(96)>;
+			};
+
+			scratch_partition: partition@7e0000 {
+				label = "image-scratch";
+				reg = <0x007e0000 DT_SIZE_K(64)>;
 			};
 		};
 	};
