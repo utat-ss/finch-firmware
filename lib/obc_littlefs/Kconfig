@@ -3,3 +3,4 @@
 
 config FINCH_OBC_LITTLEFS
     bool "FINCH OBC LittleFS Library"
+    depends on FLASH_MAP

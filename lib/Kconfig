@@ -7,6 +7,7 @@ rsource "adcs/Kconfig"
 rsource "adcs_service/Kconfig"
 rsource "ccsds123b/Kconfig"
 rsource "csp/Kconfig"
+rsource "dfu_service/Kconfig"
 rsource "obc_flash/Kconfig"
 rsource "obc_littlefs/Kconfig"
 

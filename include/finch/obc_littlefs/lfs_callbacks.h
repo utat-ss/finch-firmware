@@ -5,11 +5,11 @@
  */
 #include <lfs.h>
 #include <lfs_util.h>
+#include <zephyr/storage/flash_map.h>
 
 struct lfs_flash_context {
-    const struct device *spi;
-    const struct device *gpio;
-    int cs_pin;
+    /* flash area holding the filesystem, opened by the caller */
+    const struct flash_area *fa;
 };
 
 /**

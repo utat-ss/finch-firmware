@@ -74,9 +74,16 @@
 		compatible = "fixed-partitions";
 		#address-cells = <1>;
 		#size-cells = <1>;
-		slot0_partition: partition@0 {
+
+		boot_partition: partition@0 {
+			label = "mcuboot";
+			reg = <0x00000000 DT_SIZE_K(32)>;
+			read-only;
+		};
+
+		slot0_partition: partition@8000 {
 			label = "image-0";
-			reg = <0x00000000 DT_SIZE_K(64)>;
+			reg = <0x00008000 DT_SIZE_K(96)>;
 		};
 	};
 };
@@ -109,9 +116,54 @@
 };
 
 &spi1 {
-    pinctrl-0 = <&spi1_sck_pa5 &spi1_miso_pa6 &spi1_mosi_pa7>;
-    pinctrl-names = "default";
-    status = "okay";
+	pinctrl-0 = <&spi1_sck_pa5 &spi1_miso_pa6 &spi1_mosi_pa7>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpioa 4 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	ext_flash: flash@0 {
+		compatible = "jedec,spi-nor";
+		reg = <0>;
+		spi-max-frequency = <1875000>;
+		/* chip select needs settling time before and after each transfer */
+		spi-cs-setup-delay-ns = <1000>;
+		spi-cs-hold-delay-ns = <1000>;
+		/* SST26VF064B */
+		jedec-id = [bf 26 43];
+		/* in bits */
+		size = <DT_SIZE_M(64)>;
+		/* unlock done by drivers/flash/spi_nor_ulbpr.c */
+		requires-ulbpr;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			/*
+			 * The SST26 has 8 KB and 32 KB blocks in its first and last
+			 * 64 KB, where the 64 KB block erase command used by the
+			 * spi-nor driver erases less than requested. Partitions that
+			 * are erased in bulk (slot1, scratch) must stay inside
+			 * 0x10000-0x7effff. littlefs only does 4 KB sector erases.
+			 */
+			lfs_partition: partition@0 {
+				label = "lfs";
+				reg = <0x00000000 0x007c0000>;
+			};
+
+			/* same size as slot0_partition */
+			slot1_partition: partition@7c0000 {
+				label = "image-1";
+				reg = <0x007c0000 DT_SIZE_K(96)>;
+			};
+
+			scratch_partition: partition@7e0000 {
+				label = "image-scratch";
+				reg = <0x007e0000 DT_SIZE_K(64)>;
+			};
+		};
+	};
 };
 
 &pinctrl {

@@ -193,6 +193,10 @@ Once you are in the container, you can run `west build`.
 
 Example: `west build -p always -b nucleo_h753zi apps/pay` will build the `pay` app for our H7 dev board.
 
+The `obc` app runs under the MCUboot bootloader and must be built with sysbuild, which builds MCUboot and the signed application together: `west build --sysbuild -p always -b obc apps/obc`. See [flatsat.md](flatsat.md#firmware-updates-over-can) for details.
+
+If your container was created before MCUboot was added to `west.yml`, pull the latest image and recreate the container, or run `cp /workspace/west.yml /west.yml && west update` inside it.
+
 The build artifact is in the `/build` directory of the container.
 
 ### 3. Flash

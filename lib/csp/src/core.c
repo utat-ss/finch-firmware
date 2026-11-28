@@ -8,6 +8,7 @@
 #include <stdbool.h>
 
 #include <csp/csp.h>
+#include <csp/csp_hooks.h>
 #include <csp/interfaces/csp_if_lo.h>
 #ifdef CONFIG_FINCH_CSP_CAN
 #include <csp/drivers/can_zephyr.h>
@@ -15,6 +16,9 @@
 #include <finch/csp/csp.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#ifdef CONFIG_REBOOT
+#include <zephyr/sys/reboot.h>
+#endif
 #ifdef CONFIG_FINCH_CSP_CAN
 #include <zephyr/devicetree.h>
 #include <zephyr/device.h>
@@ -35,6 +39,15 @@ static bool finch_csp_initialized;
 static const struct device *const can = DEVICE_DT_GET(CANBUS_NODE);
 static const uint32_t can_bitrate = DT_PROP(CANBUS_NODE, bitrate);
 static csp_iface_t *can_if;
+#endif
+
+#ifdef CONFIG_REBOOT
+/* Called by the CSP_REBOOT service; libcsp's default for Zephyr does nothing. */
+// cppcheck-suppress unusedFunction
+void csp_reboot_hook(void)
+{
+	sys_reboot(SYS_REBOOT_COLD);
+}
 #endif
 
 static void finch_csp_router_thread(void *arg1, void *arg2, void *arg3)

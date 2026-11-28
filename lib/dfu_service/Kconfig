@@ -1,0 +1,9 @@
+# Copyright (c) 2026 The FINCH CubeSat Project Flight Software Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+config FINCH_DFU_SERVICE
+	bool "FINCH DFU CSP service"
+	depends on FINCH_CSP && MCUBOOT_IMG_MANAGER
+	help
+	  CSP service that receives a signed application image into the
+	  MCUboot secondary slot and requests an upgrade on the next boot.

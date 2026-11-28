@@ -4,7 +4,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 ZEPHYR_IMAGE=/build/zephyr/zephyr.elf
+# Sysbuild builds with MCUboot (apps/obc) must flash MCUboot and the signed
+# application together, which merged.hex contains.
+MERGED_IMAGE=/build/merged.hex
 SCRIPT_DIR="$(dirname "${BASH_SOURCE[0]}")"
+
+if [ -f "$MERGED_IMAGE" ]; then
+  ZEPHYR_IMAGE=$MERGED_IMAGE
+fi
 
 if [ ! -f "$ZEPHYR_IMAGE" ]; then
   echo "Error: couldn't find a zephyr image at $ZEPHYR_IMAGE"

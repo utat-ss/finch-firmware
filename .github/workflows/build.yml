@@ -24,6 +24,7 @@ jobs:
           - name: obc
             board: obc
             path: ./apps/obc
+            west_args: --sysbuild
           - name: pay
             board: pay
             path: ./apps/pay
@@ -81,7 +82,7 @@ jobs:
             git checkout $commit
             rm -rf build/
             set +e
-            west -v build -b ${{ matrix.board }} ${{ matrix.path }} -p $EXTRA_ARGS
+            west -v build -b ${{ matrix.board }} ${{ matrix.path }} -p ${{ matrix.west_args }} $EXTRA_ARGS
             build_status=$?
             set -e
 
