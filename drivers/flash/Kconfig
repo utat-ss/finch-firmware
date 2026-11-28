@@ -1,0 +1,48 @@
+# Copyright (c) 2026 The FINCH CubeSat Project Flight Software Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+DT_COMPAT_FINCH_JEDEC_SPI_NOR := jedec,spi-nor
+
+config FINCH_SPI_NOR_READY
+	bool "Wait for SPI-NOR flash to answer at boot"
+	default y
+	depends on SPI_NOR
+	depends on $(dt_compat_any_has_prop,$(DT_COMPAT_FINCH_JEDEC_SPI_NOR),jedec-id)
+	help
+	  Zephyr's spi_nor driver gives up after a single JEDEC ID read, and
+	  MCUboot halts if it cannot open the upgrade slot. This polls the
+	  JEDEC ID of each jedec,spi-nor node until it matches devicetree,
+	  before the driver starts.
+
+config FINCH_SPI_NOR_READY_TIMEOUT_MS
+	int "SPI-NOR ready timeout (ms)"
+	default 500
+	depends on FINCH_SPI_NOR_READY
+
+config FINCH_SPI_NOR_READY_INIT_PRIORITY
+	int "SPI-NOR ready wait init priority"
+	default 79
+	depends on FINCH_SPI_NOR_READY
+	help
+	  Must run after the SPI controller is initialized and before
+	  SPI_NOR_INIT_PRIORITY.
+
+config FINCH_SPI_NOR_ULBPR
+	bool "Unlock SPI-NOR block protection at boot"
+	default y
+	depends on SPI_NOR
+	depends on $(dt_compat_any_has_prop,$(DT_COMPAT_FINCH_JEDEC_SPI_NOR),requires-ulbpr)
+	help
+	  SST26 flash powers up with every block write-protected and only
+	  accepts the global unlock (ULBPR) after a write enable (WREN).
+	  Zephyr's spi_nor driver sends ULBPR without WREN, so its
+	  requires-ulbpr handling has no effect and every erase and program
+	  is silently ignored. This sends WREN + ULBPR once at boot for each
+	  jedec,spi-nor node with requires-ulbpr.
+
+config FINCH_SPI_NOR_ULBPR_INIT_PRIORITY
+	int "SPI-NOR unlock init priority"
+	default 81
+	depends on FINCH_SPI_NOR_ULBPR
+	help
+	  Must run after the SPI controller is initialized.
