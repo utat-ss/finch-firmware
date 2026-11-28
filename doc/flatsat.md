@@ -155,4 +155,13 @@ Using `tool/csptool.py` on the pi:
 
 The image version comes from `apps/obc/VERSION`. Bump it so `dfu status` shows which image is running.
 
+Other applications, such as Zephyr samples, can be uploaded the same way. Build them for MCUboot without sysbuild, then sign the binary with `tool/sign_image.py`:
+
+```bash
+west build -p always -b obc -d build-blinky ../zephyr/samples/basic/blinky -- -DCONFIG_BOOTLOADER_MCUBOOT=y
+python3 tool/sign_image.py build-blinky/zephyr/zephyr.bin --version 0.0.1+0
+```
+
+Upload `build-blinky/zephyr/zephyr.signed.bin` as a test image (not permanent). An application without the DFU service can't be confirmed or receive another image over CAN, so reset the OBC to revert to the previous image.
+
 Images are signed with the MCUboot development key (`root-ec-p256.pem`), which is public. Before flight, generate a private key with `python3 /bootloader/mcuboot/scripts/imgtool.py keygen -k finch.pem -t ecdsa-p256` (path inside the container), keep it out of the repository, and build with `west build --sysbuild -p always -b obc apps/obc -- -DSB_CONFIG_BOOT_SIGNATURE_KEY_FILE=\"/path/to/finch.pem\"`. MCUboot only accepts images signed with the key it was built with, so changing the key also requires reflashing MCUboot over SWD.
