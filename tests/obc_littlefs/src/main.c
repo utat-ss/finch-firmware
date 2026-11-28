@@ -6,23 +6,16 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
-#include <zephyr/drivers/gpio.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/storage/flash_map.h>
 
-#include <finch/obc_flash/util.h>
 #include <lfs.h>
 #include <lfs_util.h>
 #include <finch/obc_littlefs/lfs_callbacks.h>
 
 #include <zephyr/ztest.h>
 
-/* SPI controller */
-#define SPI_NODE DT_NODELABEL(spi1)
-/* Manual CS GPIO. Controlling CS pin manually. */
-#define CS_GPIO_NODE DT_NODELABEL(gpioa)
-#define CS_PIN       4
-static const struct device *spi;
-static const struct device *gpio;
+#define LFS_BLOCK_SIZE 4096
 
 // Filesystem vars
 lfs_t lfs;
@@ -38,8 +31,8 @@ struct lfs_config cfg = {
     // block device configuration
     .read_size = 4,
     .prog_size = 4,
-    .block_size = 4096,
-    .block_count = 2048,
+    .block_size = LFS_BLOCK_SIZE,
+    .block_count = FIXED_PARTITION_SIZE(lfs_partition) / LFS_BLOCK_SIZE,
     .block_cycles = 500,
     .cache_size = 256,
     .lookahead_size = 16,
@@ -50,22 +43,14 @@ struct lfs_flash_context flash_context;
 
 static void *obc_littlefs_setup(void)
 {
-    // Setting up SPI and GPIO devices for flash operations
-	spi = DEVICE_DT_GET(SPI_NODE);
-	gpio = DEVICE_DT_GET(CS_GPIO_NODE);
-
-	zassert_true(device_is_ready(spi), "SPI device is not ready");
-	zassert_true(device_is_ready(gpio), "GPIO device is not ready");
-
-	int ret = gpio_pin_configure(gpio, CS_PIN, GPIO_OUTPUT_HIGH);
-	zassert_equal(ret, 0, "Failed to configure CS pin");
-
-    ret = obc_flash_global_unlock(spi, gpio, CS_PIN);
-    zassert_equal(ret, 0, "Failed to unlock flash");
-
-    flash_context.spi = spi;
-    flash_context.gpio = gpio;
-    flash_context.cs_pin = CS_PIN;
+    // Opening the littlefs partition on the external flash
+    int ret = flash_area_open(FIXED_PARTITION_ID(lfs_partition), &flash_context.fa);
+    zassert_equal(ret, 0, "Failed to open littlefs flash partition");
+    if (ret != 0) {
+        // zassert doesn't return from setup on hardware
+        return NULL;
+    }
+    zassert_true(flash_area_device_is_ready(flash_context.fa), "Flash device is not ready");
 
     cfg.context = &flash_context;
 

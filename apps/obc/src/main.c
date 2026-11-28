@@ -7,7 +7,6 @@
 #include <finch/adcs/adcs.h>
 #include <finch/csp/csp.h>
 
-#include <finch/obc_flash/util.h>
 #include <lfs.h>
 #include <lfs_util.h>
 #include <finch/obc_littlefs/lfs_callbacks.h>
@@ -16,18 +15,13 @@
 #include <zephyr/device.h>
 #include <zephyr/drivers/watchdog.h>
 #include <zephyr/kernel.h>
-#include <zephyr/drivers/gpio.h>
+#include <zephyr/storage/flash_map.h>
 
 #include <finch/adcs_service/adcs_service.h>
 
 LOG_MODULE_REGISTER(obc);
 
-/* SPI controller */
-#define SPI_NODE DT_NODELABEL(spi1)
-/* Manual CS GPIO. Controlling CS pin manually. */
-#define CS_GPIO_NODE DT_NODELABEL(gpioa)
-#define CS_PIN       4
-
+#define LFS_BLOCK_SIZE 4096
 
 // Filesystem configs
 lfs_t lfs;
@@ -43,8 +37,8 @@ struct lfs_config cfg = {
     // block device configuration
     .read_size = 4,
     .prog_size = 4,
-    .block_size = 4096,
-    .block_count = 2048,
+    .block_size = LFS_BLOCK_SIZE,
+    .block_count = FIXED_PARTITION_SIZE(lfs_partition) / LFS_BLOCK_SIZE,
     .block_cycles = 500,
     .cache_size = 256,
     .lookahead_size = 16,
@@ -65,26 +59,12 @@ int main(void)
 	const struct device *wdt = DEVICE_DT_GET(DT_ALIAS(watchdog0));
 	int wdt_channel_id;
 
-    // configuring SPI and GPIO devices for flash operations
-    const struct device *spi = DEVICE_DT_GET(SPI_NODE);
-    const struct device *gpio = DEVICE_DT_GET(CS_GPIO_NODE);
-    int ret = gpio_pin_configure(gpio, CS_PIN, GPIO_OUTPUT_HIGH);
-	if (ret != 0) {
-		LOG_ERR("Failed to configure GPIO pin");
-		return ret;
-	}
-
-    // unlock flash memory to allow write/erase operations
-    ret = obc_flash_global_unlock(spi, gpio, CS_PIN);
-	if (ret != 0) {
-		LOG_ERR("Failed to unlock flash memory");
-		return ret;
-	}
-
     // configure flash context for littlefs
-    flash_context.spi = spi;
-    flash_context.gpio = gpio;
-    flash_context.cs_pin = CS_PIN;
+    int ret = flash_area_open(FIXED_PARTITION_ID(lfs_partition), &flash_context.fa);
+	if (ret != 0) {
+		LOG_ERR("Failed to open littlefs flash partition");
+		return ret;
+	}
     cfg.context = &flash_context;
     // mount littlefs filesystem, format if mount fails
     int fs_err = lfs_mount(&lfs, &cfg);
