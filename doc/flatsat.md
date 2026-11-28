@@ -20,10 +20,16 @@ If you followed the manual setup, you should know how to build the firmware onto
 However, if you followed the regular setup guide, you cannot build the firmware the usual way because the build destination (`/build`) is in the docker container and not accessible from outside of the container. To build the firmware, you need to add a `-d /workspace/build` flag to your usual `west build` command. E.g.
 
 ```bash
-west build -p always -b obc apps/obc -d /workspace/build
+west build --sysbuild -p always -b obc apps/obc -d /workspace/build
 ```
 
 You should now be able to see a `build` directory in the root of the `finch-firmware` repository (outside of the docker container).
+
+The OBC app runs under MCUboot, so it is built with `--sysbuild`. This produces:
+- `build/merged.hex`: MCUboot and the signed OBC application. Flash this one over SWD.
+- `build/obc/zephyr/zephyr.signed.bin`: the signed application on its own. Upload this one over CAN (see [Firmware updates over CAN](#firmware-updates-over-can)).
+
+Flashing `build/obc/zephyr/zephyr.hex` on its own will not boot, since it is unsigned and does not contain MCUboot.
 
 ## Making your own user
 To avoid conflicts and to allow you to customize your own development environment, **all developers should work from their own user rather than from `utatpi`**. To create a new user, do the following:
@@ -79,6 +85,12 @@ To flash the firmware, we first need to copy the built binary from the local mac
 scp build/zephyr/zephyr.hex <YOUR_USERNAME>@10.0.1.85:~/zephyr.hex
 ```
 
+For the OBC, copy `build/merged.hex` instead (and use `merged.hex` in the flash command below):
+
+```bash
+scp build/merged.hex <YOUR_USERNAME>@10.0.1.85:~/merged.hex
+```
+
 Now on the pi, you should see the `zephyr.hex` file in your home directory. You can now flash this binary onto the desired board using PyOCD.
 
 Make sure you are in the Python Virtual Environment (see the `source` command above).
@@ -117,3 +129,30 @@ If you used the docker setup, open the container and run the following command f
 ```
 
 If you are not, `zephyr-sdk` will be in a different directory, so adjust the path to `arm-zephyr-eabi-gdb` accordingly and run the same command.
+
+For the OBC, the application ELF is at `build/obc/zephyr/zephyr.elf` (and MCUboot's at `build/mcuboot/zephyr/zephyr.elf`).
+
+## Firmware updates over CAN
+
+The OBC (STM32G431, 128 KB internal flash) is too small for dual-bank updates, so it uses MCUboot in swap-using-scratch mode with the upgrade slot on the external SST26 SPI flash:
+
+| Region | Location | Size |
+| --- | --- | --- |
+| MCUboot | internal flash `0x08000000` | 32 KB |
+| slot0 (running image) | internal flash `0x08008000` | 96 KB |
+| littlefs | SPI flash `0x000000` | 7936 KB |
+| slot1 (uploaded image) | SPI flash `0x7c0000` | 96 KB |
+| scratch | SPI flash `0x7e0000` | 64 KB |
+
+The DFU CSP service (port 11) writes an uploaded image into slot1. On the next reboot, MCUboot verifies the image signature and swaps slot0 and slot1. The swap can resume after a power loss. A "test" upgrade is reverted on the next reset unless the new image is confirmed, so a bad image that hangs or resets (e.g. through the watchdog) brings the old image back.
+
+Using `tool/csptool.py` on the pi:
+1. Copy `build/obc/zephyr/zephyr.signed.bin` to the pi.
+2. `dfu upload`: give the path to the signed image and choose test (default) or permanent.
+3. `reboot`: MCUboot swaps the images. The OBC is silent on CAN while it swaps.
+4. `dfu status`: check the running version. A test image shows as not confirmed, with next boot swap `revert`.
+5. `dfu confirm`: keep the new image. If you reboot without confirming, the old image comes back.
+
+The image version comes from `apps/obc/VERSION`. Bump it so `dfu status` shows which image is running.
+
+Images are signed with the MCUboot development key (`root-ec-p256.pem`), which is public. Before flight, generate a private key with `python3 /bootloader/mcuboot/scripts/imgtool.py keygen -k finch.pem -t ecdsa-p256` (path inside the container), keep it out of the repository, and build with `west build --sysbuild -p always -b obc apps/obc -- -DSB_CONFIG_BOOT_SIGNATURE_KEY_FILE=\"/path/to/finch.pem\"`. MCUboot only accepts images signed with the key it was built with, so changing the key also requires reflashing MCUboot over SWD.
