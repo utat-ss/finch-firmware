@@ -5,3 +5,10 @@ config FINCH_CAM
 	bool "FINCH camera"
 	help
 	  Camera driver for the PAY board.
+
+config FINCH_CAM_TEST_PATTERN
+	bool "Output the OV7670 8-bar color test pattern"
+	depends on FINCH_CAM
+	help
+	  Replace the camera image with the sensor's built-in 8-bar color
+	  pattern. Useful for checking the DCMI data lines and pixel format.

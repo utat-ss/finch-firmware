@@ -124,7 +124,6 @@ int finch_csp_init(void)
 		ret = -EIO;
 		goto out;
 	}
-	can_if->is_default = 1;
 #endif
 #ifdef CONFIG_FINCH_CSP_UART
 	csp_iface_t *usart_if;

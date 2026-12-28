@@ -13,6 +13,14 @@
 #define I2C_NODE DT_NODELABEL(i2c2)
 #define DCMI_NODE DT_NODELABEL(dcmi)
 
+/* OV7670 test pattern select: SCALING_XSC[7] = bit 0, SCALING_YSC[7] = bit 1 */
+#define OV7670_SCALING_XSC 0x70
+#define OV7670_SCALING_YSC 0x71
+#define OV7670_TEST_PATTERN_BIT BIT(7)
+/* Scaling values the Zephyr driver programs for QVGA */
+#define OV7670_QVGA_XSC 0x3a
+#define OV7670_QVGA_YSC 0x35
+
 static int init_flag = 0;
 static uint8_t dma_frame_mem[FRAME_SIZE] __aligned(32);
 static struct video_buffer dma_frame_buf = {
@@ -39,19 +47,52 @@ SYS_INIT(xclk_start, POST_KERNEL, 55);
 
 int init_pay_cam() {
 	int ret = 0;
-	struct video_format fmt = { .type = VIDEO_BUF_TYPE_OUTPUT };
+	struct video_format fmt = {
+		.type = VIDEO_BUF_TYPE_OUTPUT,
+		.pixelformat = VIDEO_PIX_FMT_YUYV,
+		.width = 320,
+		.height = 240,
+	};
 
 	if (!pwm_is_ready_dt(&xclk)) {
 		return -1;
 	}
 	
+	ret = video_set_format(cam, &fmt);
+	if (ret < 0) {
+		LOG_ERR("Error setting video format %d", ret);
+		return -1;
+	}
+
 	ret = video_get_format(cam, &fmt);
 	if (ret < 0) {
 		LOG_ERR("Error getting video format %d", ret);
 		return -1;
 	}
 
-	printk("Width: %d, Height: %d, Size: %d\n", fmt.width, fmt.height, fmt.size);
+	LOG_INF("Frame format: %s %ux%u, pitch %u, size %u",
+		VIDEO_FOURCC_TO_STR(fmt.pixelformat), fmt.width, fmt.height, fmt.pitch,
+		fmt.size);
+
+	/* video_set_format rewrites the scaling registers, so this must come after it.
+	 * Pattern 0b10 = 8-bar color bar. SCCB can't do repeated-start reads, so write
+	 * the driver's QVGA scaling values with the pattern bits instead of read-modify-write.
+	 */
+	ret = i2c_reg_write_byte_dt(&sccb, OV7670_SCALING_XSC, OV7670_QVGA_XSC);
+	if (ret == 0) {
+		ret = i2c_reg_write_byte_dt(&sccb, OV7670_SCALING_YSC,
+					    OV7670_QVGA_YSC |
+						    (IS_ENABLED(CONFIG_FINCH_CAM_TEST_PATTERN)
+							     ? OV7670_TEST_PATTERN_BIT
+							     : 0));
+	}
+	if (ret < 0) {
+		LOG_ERR("Could not set test pattern, error %d", ret);
+		return -1;
+	}
+	if (IS_ENABLED(CONFIG_FINCH_CAM_TEST_PATTERN)) {
+		LOG_WRN("Camera test pattern enabled");
+	}
 
 	ret = i2c_reg_write_byte_dt(&sccb, 0x15, 0x00);
 	if (ret < 0) {
