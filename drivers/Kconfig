@@ -1,0 +1,15 @@
+# Copyright (c) 2026 The FINCH CubeSat Project Flight Software Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+menu "FINCH CubeSat Flight Software Drivers"
+
+config FINCH_VIDEO_OV7670
+	bool "FINCH OV7670 driver"
+	depends on VIDEO && !VIDEO_OV7670
+	depends on DT_HAS_OVTI_OV7670_ENABLED
+	select I2C
+	help
+	  FINCH driver for the OV7670 image sensor. Replaces the Zephyr
+	  driver, so CONFIG_VIDEO_OV7670 must be disabled.
+
+endmenu
