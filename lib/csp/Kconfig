@@ -47,16 +47,40 @@ config FINCH_CSP_ROUTER_PRIORITY
 	help
 	  Zephyr thread priority for the CSP router thread.
 
+choice FINCH_CSP_INTERFACE
+	prompt "CSP interface"
+	default FINCH_CSP_INTERFACE_NONE
+	help
+	  Select the physical interface CSP runs over.
+
+config FINCH_CSP_INTERFACE_NONE
+	bool "None"
+	help
+	  Do not add a physical interface. Only CSP loopback is available.
+
 config FINCH_CSP_CAN
-	bool "Enable FINCH CSP CAN interface"
+	bool "CAN"
 	depends on CAN
 	select EVENTS
 	help
-	  Add a CSP interface over the board's chosen zephyr,canbus device.
-	  Requires the board devicetree to set the zephyr,canbus chosen node.
+	  Add a CSP interface over the board's chosen finch,csp,canbus device.
+	  Requires the board devicetree to set the finch,csp,canbus chosen node.
 
 	  The CSP CAN driver allocates its per-interface context from the
 	  system heap, so CONFIG_HEAP_MEM_POOL_SIZE must be set large enough
 	  to fit it (~1.3KB with default CSP CAN RX queue/thread settings).
+
+config FINCH_CSP_UART
+	bool "UART"
+	depends on SERIAL
+	help
+	  Add a CSP interface over the board's chosen finch,csp,usart device.
+	  Requires the board devicetree to set the finch,csp,usart chosen node.
+
+	  The CSP UART driver allocates its per-interface context from the
+	  system heap, so CONFIG_HEAP_MEM_POOL_SIZE must be set large enough
+	  to fit it.
+
+endchoice
 
 endif # FINCH_CSP

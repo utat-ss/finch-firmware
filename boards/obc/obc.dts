@@ -19,7 +19,7 @@
 		zephyr,flash = &flash0;
 		zephyr,code-partition = &slot0_partition;
 		zephyr,console = &usart1;
-		zephyr,canbus = &fdcan1;
+		finch,csp,canbus = &fdcan1;
 	};
 
 	leds: leds {
@@ -146,7 +146,7 @@
 	spi1_miso_pa6: spi1_miso_pa6 {
 		pinmux = <STM32_PINMUX('A', 6, AF5)>;
 	};
-	
+
 	spi1_mosi_pa7: spi1_mosi_pa7 {
 		pinmux = <STM32_PINMUX('A', 7, AF5)>;
 	};

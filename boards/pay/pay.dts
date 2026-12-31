@@ -19,7 +19,7 @@
 		zephyr,flash = &flash0;
 		zephyr,code-partition = &slot0_partition;
 		zephyr,console = &uart4;
-		zephyr,canbus = &fdcan1;
+		finch,csp,canbus = &fdcan1;
 	};
 
 	leds: leds {

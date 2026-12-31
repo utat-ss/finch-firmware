@@ -12,13 +12,15 @@
 #ifdef CONFIG_FINCH_CSP_CAN
 #include <csp/drivers/can_zephyr.h>
 #endif
+#ifdef CONFIG_FINCH_CSP_UART
+#include <csp/drivers/usart.h>
+#include <zephyr/drivers/uart.h>
+#endif
 #include <finch/csp/csp.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
-#ifdef CONFIG_FINCH_CSP_CAN
 #include <zephyr/devicetree.h>
 #include <zephyr/device.h>
-#endif
 
 LOG_MODULE_REGISTER(finch_csp);
 
@@ -30,12 +32,27 @@ static bool finch_csp_initialized;
 
 #ifdef CONFIG_FINCH_CSP_CAN
 
-#define CANBUS_NODE DT_CHOSEN(zephyr_canbus)
+#define CANBUS_NODE DT_CHOSEN(finch_csp_canbus)
 
 static const struct device *const can = DEVICE_DT_GET(CANBUS_NODE);
 static const uint32_t can_bitrate = DT_PROP(CANBUS_NODE, bitrate);
 static csp_iface_t *can_if;
-#endif
+
+#endif /* CONFIG_FINCH_CSP_CAN */
+
+#ifdef CONFIG_FINCH_CSP_UART
+
+#define UART_NODE DT_CHOSEN(finch_csp_usart)
+
+static const csp_usart_conf_t uart_conf = {
+	.device = DEVICE_DT_NAME(UART_NODE),
+	.baudrate = DT_PROP(UART_NODE, current_speed),
+	.databits = DT_PROP(UART_NODE, data_bits),
+	.stopbits = DT_ENUM_IDX_OR(UART_NODE, stop_bits, UART_CFG_STOP_BITS_1),
+	.paritysetting = DT_ENUM_IDX(UART_NODE, parity),
+};
+
+#endif /* CONFIG_FINCH_CSP_UART */
 
 static void finch_csp_router_thread(void *arg1, void *arg2, void *arg3)
 {
@@ -108,6 +125,16 @@ int finch_csp_init(void)
 		goto out;
 	}
 	can_if->is_default = 1;
+#endif
+#ifdef CONFIG_FINCH_CSP_UART
+	csp_iface_t *usart_if;
+	ret = csp_usart_open_and_add_kiss_interface(&uart_conf, "uart-if", CONFIG_FINCH_CSP_NODE_ADDRESS, &usart_if);
+	if (ret < 0) {
+		LOG_ERR("Failed to add USART interface (%d)", ret);
+		ret = -EIO;
+		goto out;
+	}
+	usart_if->is_default = 1;
 #endif
 
 	ret = finch_csp_bind_services();
