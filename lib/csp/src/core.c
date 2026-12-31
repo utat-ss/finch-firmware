@@ -30,7 +30,7 @@ static bool finch_csp_initialized;
 
 #ifdef CONFIG_FINCH_CSP_CAN
 
-#define CANBUS_NODE DT_CHOSEN(zephyr_canbus)
+#define CANBUS_NODE DT_CHOSEN(finch_csp_canbus)
 
 static const struct device *const can = DEVICE_DT_GET(CANBUS_NODE);
 static const uint32_t can_bitrate = DT_PROP(CANBUS_NODE, bitrate);

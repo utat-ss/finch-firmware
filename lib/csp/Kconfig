@@ -52,8 +52,8 @@ config FINCH_CSP_CAN
 	depends on CAN
 	select EVENTS
 	help
-	  Add a CSP interface over the board's chosen zephyr,canbus device.
-	  Requires the board devicetree to set the zephyr,canbus chosen node.
+	  Add a CSP interface over the board's chosen finch,csp,canbus device.
+	  Requires the board devicetree to set the finch,csp,canbus chosen node.
 
 	  The CSP CAN driver allocates its per-interface context from the
 	  system heap, so CONFIG_HEAP_MEM_POOL_SIZE must be set large enough
