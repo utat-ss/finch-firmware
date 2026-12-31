@@ -1,0 +1,18 @@
+/ {
+	chosen {
+		zephyr,console = &usart3; /* Uart over micro usb port */
+		finch,csp,usart = &usart2;
+	};
+};
+
+&usart3 {
+	fifo-enable;
+};
+
+&usart2 {
+	status = "okay";
+	pinctrl-0 = <&usart2_tx_pd5 /* CN9 6 */
+		     &usart2_rx_pd6 /* CN9 4 */>;
+	pinctrl-names = "default";
+	fifo-enable;
+};
