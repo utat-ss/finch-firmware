@@ -7,15 +7,19 @@
 #define DT_DRV_COMPAT ovti_ov7670
 
 #include <zephyr/drivers/gpio.h>
-#include <zephyr/drivers/i2c.h>
 #include <zephyr/drivers/video.h>
 #include <zephyr/drivers/video-controls.h>
 #include <zephyr/logging/log.h>
+
+#include <finch/sccb_uart/sccb_uart.h>
 
 #include "video_ctrls.h"
 #include "video_device.h"
 
 LOG_MODULE_REGISTER(finch_ov7670, CONFIG_VIDEO_LOG_LEVEL);
+
+/* The UART to I2C bridge may still be booting when this driver starts */
+#define BRIDGE_CONNECT_ATTEMPTS 20
 
 /* Initialization register structure */
 struct ov7670_reg {
@@ -24,7 +28,7 @@ struct ov7670_reg {
 };
 
 struct ov7670_config {
-	struct i2c_dt_spec bus;
+	struct sccb_uart_dt_spec bus;
 #if DT_ANY_INST_HAS_PROP_STATUS_OKAY(reset_gpios)
 	struct gpio_dt_spec reset;
 #endif
@@ -415,43 +419,43 @@ static int ov7670_set_fmt(const struct device *dev, struct video_format *fmt)
 				break;
 			}
 			/* Program resolution bytes settings */
-			ret = i2c_reg_write_byte_dt(&config->bus, OV7670_COM7,
-						    resolution->com7);
+			ret = sccb_uart_reg_write_byte_dt(&config->bus, OV7670_COM7,
+							  resolution->com7);
 			if (ret < 0) {
 				return ret;
 			}
-			ret = i2c_reg_write_byte_dt(&config->bus, OV7670_COM3,
-						    resolution->com3);
+			ret = sccb_uart_reg_write_byte_dt(&config->bus, OV7670_COM3,
+							  resolution->com3);
 			if (ret < 0) {
 				return ret;
 			}
-			ret = i2c_reg_write_byte_dt(&config->bus, OV7670_COM14,
-						    resolution->com14);
+			ret = sccb_uart_reg_write_byte_dt(&config->bus, OV7670_COM14,
+							  resolution->com14);
 			if (ret < 0) {
 				return ret;
 			}
-			ret = i2c_reg_write_byte_dt(&config->bus, OV7670_SCALING_XSC,
-						    resolution->scaling_xsc);
+			ret = sccb_uart_reg_write_byte_dt(&config->bus, OV7670_SCALING_XSC,
+							  resolution->scaling_xsc);
 			if (ret < 0) {
 				return ret;
 			}
-			ret = i2c_reg_write_byte_dt(&config->bus, OV7670_SCALING_YSC,
-						    resolution->scaling_ysc);
+			ret = sccb_uart_reg_write_byte_dt(&config->bus, OV7670_SCALING_YSC,
+							  resolution->scaling_ysc);
 			if (ret < 0) {
 				return ret;
 			}
-			ret = i2c_reg_write_byte_dt(&config->bus, OV7670_SCALING_DCWCTR,
-						    resolution->dcwctr);
+			ret = sccb_uart_reg_write_byte_dt(&config->bus, OV7670_SCALING_DCWCTR,
+							  resolution->dcwctr);
 			if (ret < 0) {
 				return ret;
 			}
-			ret = i2c_reg_write_byte_dt(&config->bus, OV7670_SCALING_PCLK_DIV,
-						    resolution->pclk_div);
+			ret = sccb_uart_reg_write_byte_dt(&config->bus, OV7670_SCALING_PCLK_DIV,
+							  resolution->pclk_div);
 			if (ret < 0) {
 				return ret;
 			}
-			return i2c_reg_write_byte_dt(&config->bus, OV7670_SCALING_PCLK_DELAY,
-						     resolution->pclk_delay);
+			return sccb_uart_reg_write_byte_dt(&config->bus, OV7670_SCALING_PCLK_DELAY,
+							  resolution->pclk_delay);
 		}
 		i++;
 	}
@@ -496,8 +500,8 @@ static int ov7670_init(const struct device *dev)
 	};
 	const struct ov7670_reg *reg;
 
-	if (!i2c_is_ready_dt(&config->bus)) {
-		/* I2C device is not ready, return */
+	if (!sccb_uart_is_ready_dt(&config->bus)) {
+		/* UART device is not ready, return */
 		return -ENODEV;
 	}
 
@@ -533,21 +537,13 @@ static int ov7670_init(const struct device *dev)
 	}
 #endif
 
-	/*
-	 * Read product ID from camera. This camera implements the SCCB,
-	 * spec- which *should* be I2C compatible, but in practice does
-	 * not seem to respond when I2C repeated start commands are used.
-	 * To work around this, use a write then a read to interface with
-	 * registers.
-	 */
-	uint8_t cmd = OV7670_PID;
-
-	ret = i2c_write_dt(&config->bus, &cmd, sizeof(cmd));
-	if (ret < 0) {
-		LOG_ERR("Could not request product ID: %d", ret);
-		return ret;
+	/* Read product ID from camera, retrying only while the bridge does not reply */
+	for (i = 0; i < BRIDGE_CONNECT_ATTEMPTS; i++) {
+		ret = sccb_uart_reg_read_byte_dt(&config->bus, OV7670_PID, &pid);
+		if (ret != -ETIMEDOUT) {
+			break;
+		}
 	}
-	ret = i2c_read_dt(&config->bus, &pid, sizeof(pid));
 	if (ret < 0) {
 		LOG_ERR("Could not read product ID: %d", ret);
 		return ret;
@@ -559,7 +555,7 @@ static int ov7670_init(const struct device *dev)
 	}
 
 	/* Reset camera registers */
-	ret = i2c_reg_write_byte_dt(&config->bus, OV7670_COM7, 0x80);
+	ret = sccb_uart_reg_write_byte_dt(&config->bus, OV7670_COM7, 0x80);
 	if (ret < 0) {
 		LOG_ERR("Could not reset camera: %d", ret);
 		return ret;
@@ -575,7 +571,7 @@ static int ov7670_init(const struct device *dev)
 	/* Write initialization values to OV7670 */
 	for (i = 0; i < ARRAY_SIZE(ov7670_init_regtbl); i++) {
 		reg = &ov7670_init_regtbl[i];
-		ret = i2c_reg_write_byte_dt(&config->bus, reg->reg, reg->cmd);
+		ret = sccb_uart_reg_write_byte_dt(&config->bus, reg->reg, reg->cmd);
 		if (ret < 0) {
 			return ret;
 		}
@@ -598,11 +594,11 @@ static int ov7670_set_ctrl(const struct device *dev, uint32_t id)
 
 	switch (id) {
 	case VIDEO_CID_HFLIP:
-		return i2c_reg_update_byte_dt(&config->bus, OV7670_MVFP, OV7670_MVFP_HFLIP,
-					      ctrls->hflip.val ? OV7670_MVFP_HFLIP : 0);
+		return sccb_uart_reg_update_byte_dt(&config->bus, OV7670_MVFP, OV7670_MVFP_HFLIP,
+						    ctrls->hflip.val ? OV7670_MVFP_HFLIP : 0);
 	case VIDEO_CID_VFLIP:
-		return i2c_reg_update_byte_dt(&config->bus, OV7670_MVFP, OV7670_MVFP_VFLIP,
-					      ctrls->vflip.val ? OV7670_MVFP_VFLIP : 0);
+		return sccb_uart_reg_update_byte_dt(&config->bus, OV7670_MVFP, OV7670_MVFP_VFLIP,
+						    ctrls->vflip.val ? OV7670_MVFP_VFLIP : 0);
 	default:
 		return -ENOTSUP;
 	}
@@ -629,7 +625,7 @@ static DEVICE_API(video, ov7670_api) = {
 #endif
 
 #define OV7670_INIT(inst)                                                                          \
-	const struct ov7670_config ov7670_config_##inst = {.bus = I2C_DT_SPEC_INST_GET(inst),      \
+	const struct ov7670_config ov7670_config_##inst = {.bus = SCCB_UART_DT_SPEC_INST_GET(inst), \
 							   OV7670_RESET_GPIO(inst)                 \
 								   OV7670_PWDN_GPIO(inst)};        \
 	struct ov7670_data ov7670_data_##inst;                                                     \

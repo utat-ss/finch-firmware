@@ -3,6 +3,7 @@
 
 config FINCH_CAM
 	bool "FINCH camera"
+	depends on FINCH_VIDEO_OV7670
 	help
 	  Camera driver for the PAY board.
 
