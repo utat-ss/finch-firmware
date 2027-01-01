@@ -5,12 +5,11 @@
  */
 
 #include <finch/cam/cam.h>
+#include <finch/sccb_uart/sccb_uart.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <zephyr/drivers/pwm.h>
-#include <zephyr/drivers/i2c.h>
 
-#define I2C_NODE DT_NODELABEL(i2c2)
 #define DCMI_NODE DT_NODELABEL(dcmi)
 
 /* OV7670 test pattern select: SCALING_XSC[7] = bit 0, SCALING_YSC[7] = bit 1 */
@@ -30,7 +29,7 @@ static struct video_buffer dma_frame_buf = {
 };
 
 const struct device *cam = DEVICE_DT_GET(DCMI_NODE);
-const struct i2c_dt_spec sccb = I2C_DT_SPEC_GET(DT_NODELABEL(ov7670));
+const struct sccb_uart_dt_spec sccb = SCCB_UART_DT_SPEC_GET(DT_NODELABEL(ov7670));
 const struct pwm_dt_spec xclk = PWM_DT_SPEC_GET(DT_PATH(zephyr_user));
 
 LOG_MODULE_REGISTER(cam);
@@ -78,13 +77,13 @@ int init_pay_cam() {
 	 * Pattern 0b10 = 8-bar color bar. SCCB can't do repeated-start reads, so write
 	 * the driver's QVGA scaling values with the pattern bits instead of read-modify-write.
 	 */
-	ret = i2c_reg_write_byte_dt(&sccb, OV7670_SCALING_XSC, OV7670_QVGA_XSC);
+	ret = sccb_uart_reg_write_byte_dt(&sccb, OV7670_SCALING_XSC, OV7670_QVGA_XSC);
 	if (ret == 0) {
-		ret = i2c_reg_write_byte_dt(&sccb, OV7670_SCALING_YSC,
-					    OV7670_QVGA_YSC |
-						    (IS_ENABLED(CONFIG_FINCH_CAM_TEST_PATTERN)
-							     ? OV7670_TEST_PATTERN_BIT
-							     : 0));
+		ret = sccb_uart_reg_write_byte_dt(&sccb, OV7670_SCALING_YSC,
+						  OV7670_QVGA_YSC |
+							  (IS_ENABLED(CONFIG_FINCH_CAM_TEST_PATTERN)
+								   ? OV7670_TEST_PATTERN_BIT
+								   : 0));
 	}
 	if (ret < 0) {
 		LOG_ERR("Could not set test pattern, error %d", ret);
@@ -94,7 +93,7 @@ int init_pay_cam() {
 		LOG_WRN("Camera test pattern enabled");
 	}
 
-	ret = i2c_reg_write_byte_dt(&sccb, 0x15, 0x00);
+	ret = sccb_uart_reg_write_byte_dt(&sccb, 0x15, 0x00);
 	if (ret < 0) {
 		LOG_ERR("Could not write to camera register, error %d", ret);
 		return -1;

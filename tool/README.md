@@ -12,3 +12,5 @@ Dependencies:
 ```sh
 pip install cubesat-space-protocol-py python-can pyserial
 ```
+
+`uart_i2c_bridge/`: Raspberry Pi Pico firmware that runs I2C transactions received over UART.

@@ -1,0 +1,18 @@
+# Copyright (c) 2026 The FINCH CubeSat Project Flight Software Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+menu "FINCH CubeSat Flight Software Drivers"
+
+config FINCH_VIDEO_OV7670
+	bool "FINCH OV7670 driver"
+	depends on VIDEO && !VIDEO_OV7670
+	depends on DT_HAS_OVTI_OV7670_ENABLED
+	depends on SERIAL
+	help
+	  FINCH driver for the OV7670 image sensor. Replaces the Zephyr
+	  driver, so CONFIG_VIDEO_OV7670 must be disabled.
+
+	  Camera registers are accessed through the UART to I2C bridge in
+	  tool/uart_i2c_bridge, on the finch,sccb-uart chosen UART.
+
+endmenu

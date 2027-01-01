@@ -2,6 +2,7 @@
 	chosen {
 		zephyr,console = &usart3;
 		finch,csp,usart = &usart2;
+		finch,sccb-uart = &uart7;
 	};
 
 	zephyr,user {
@@ -26,6 +27,15 @@
 /* usart3 is accessible through the nucleo's microusb port */
 &usart3 {
 	fifo-enable;
+};
+
+&uart7 {
+	status = "okay";
+	pinctrl-0 = <&uart7_tx_pe8 /* CN10 18 */
+		     &uart7_rx_pe7 /* CN10 20 */>;
+	pinctrl-names = "default";
+	current-speed = <115200>;
+	fifo-enable; /* holds a whole bridge reply, so polling cannot overrun */
 };
 
 &lpuart1 {
