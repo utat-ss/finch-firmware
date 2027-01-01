@@ -1,7 +1,11 @@
 /*
  * Copyright 2024 NXP
+ * Copyright (c) 2026 The FINCH CubeSat Project Flight Software Contributors
  *
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * Derived from drivers/video/ov7670.c in Zephyr v4.3.0.
+ * Modified by FINCH to access the sensor through a UART to I2C bridge.
  */
 
 #define DT_DRV_COMPAT ovti_ov7670
