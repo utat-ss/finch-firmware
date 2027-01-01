@@ -1,12 +1,18 @@
 / {
 	chosen {
-		zephyr,console = &usart3; /* Uart over micro usb port */
+		zephyr,console = &usart3;
 		finch,csp,usart = &usart2;
+	};
+
+	zephyr,user {
+		pwms = <&pwm1 1 PWM_MSEC(1) PWM_POLARITY_NORMAL>;
 	};
 };
 
-&usart3 {
-	fifo-enable;
+&usart1 {
+	status = "okay";
+	pinctrl-0 = <&usart1_tx_pa9 &usart1_rx_pa10>;
+	pinctrl-names = "default";
 };
 
 &usart2 {
@@ -15,4 +21,90 @@
 		     &usart2_rx_pd6 /* CN9 4 */>;
 	pinctrl-names = "default";
 	fifo-enable;
+};
+
+/* usart3 is accessible through the nucleo's microusb port */
+&usart3 {
+	fifo-enable;
+};
+
+&lpuart1 {
+	status = "disabled";
+};
+
+&spi1 {
+	status = "disabled";
+};
+
+&i2c1 {
+	status = "disabled";
+};
+
+&i2c2 {
+	pinctrl-0 = <&i2c2_scl_pb10 /* CN10 32 Yellow */
+		     &i2c2_sda_pb11 /* CN10 34 Green */>;
+	clock-frequency = <I2C_BITRATE_STANDARD>;
+
+	ov7670: ov7670@21 {
+		compatible = "ovti,ov7670";
+		reg = <0x21>;
+
+		reset-gpios = <&gpiog 2 GPIO_ACTIVE_HIGH>; /* CN8 14 Orange */
+		pwdn-gpios = <&gpiog 3 GPIO_ACTIVE_HIGH>; /* CN8 16 Blue */
+		// supply-gpios = <&gpio...> -- use if we add a switch to cut power to camera
+
+		port {
+			ov7670_ep_out: endpoint {
+				remote-endpoint-label = "dcmi_ep_in";
+			};
+		};
+	};
+};
+
+&timers1 {
+	status = "okay";
+
+	pwm1: pwm {
+		status = "okay";
+		pinctrl-0 = <&tim1_ch1_pe9 /* CN10 4 White */>;
+		pinctrl-names = "default";
+	};
+};
+
+&dma1 {
+	status = "okay";
+};
+
+&dmamux1 {
+	status = "okay";
+};
+
+&lpuart1 {
+	status = "disabled";
+};
+
+&dcmi {
+	pinctrl-0 = <&dcmi_hsync_pa4 /*CN7 17 Purple */
+		     &dcmi_pixclk_pa6 /*CN7 12 Grey */
+		     &dcmi_vsync_pb7 /*CN10 16 Brown */
+		     &dcmi_d0_pc6 /*CN7 1 Red */
+		     &dcmi_d1_pc7 /*CN7 11 Orange */
+		     &dcmi_d2_pc8 /*CN8 2 Yellow */
+		     &dcmi_d3_pc9 /*CN8 4 Green */
+		     &dcmi_d4_pc11 /*CN8 8 Blue */
+		     &dcmi_d5_pb6 /*CN10 14 Purple*/
+		     &dcmi_d6_pb8 /*CN7 2 Brown*/
+		     &dcmi_d7_pb9 /*CN7 4 White*/>;
+	pinctrl-names = "default";
+	status = "okay";
+
+	port {
+		dcmi_ep_in: endpoint {
+			remote-endpoint-label = "ov7670_ep_out";
+			bus-width = <8>;
+			hsync-active = <0>;
+			vsync-active = <1>;
+			pclk-sample = <1>;
+		};
+	};
 };
